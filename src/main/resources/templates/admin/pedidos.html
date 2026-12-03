@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/base}">
+<body>
+<main layout:fragment="content">
+
+  <div class="flash flash-success" th:if="${flash}" th:text="${flash}">ok</div>
+  <div class="flash flash-danger" th:if="${flashError}" th:text="${flashError}">error</div>
+
+  <div class="toolbar">
+    <div class="page-head">
+      <p class="muted">Filtra cada columna directamente en su encabezado.</p>
+    </div>
+    <a class="btn btn-ghost" th:href="@{/admin/pedidos}" data-limpiar-filtros>
+      <i class="bi bi-trash"></i> Limpiar filtros
+    </a>
+  </div>
+
+  <div class="card table-card">
+    <table class="align-middle" data-filtros-pedidos data-base-url="/admin/pedidos">
+      <thead>
+        <tr>
+          <th class="th-filtrable">
+            <span class="th-label">Codigo</span>
+            <button type="button" class="filtro-toggle" aria-label="Filtrar por codigo"><i class="bi bi-funnel"></i></button>
+            <div class="filtro-pop">
+              <input type="search" class="form-control form-control-sm" data-filtro="codigo"
+                     th:value="${filtroCodigo}" placeholder="N&deg; de pedido" autocomplete="off">
+            </div>
+          </th>
+          <th class="th-filtrable">
+            <span class="th-label">Fecha</span>
+            <button type="button" class="filtro-toggle" aria-label="Filtrar por fecha"><i class="bi bi-funnel"></i></button>
+            <div class="filtro-pop">
+              <input type="date" class="form-control form-control-sm" data-filtro="fecha"
+                     th:value="${filtroFecha}" aria-label="Fecha">
+            </div>
+          </th>
+          <th class="th-filtrable">
+            <span class="th-label">Cliente</span>
+            <button type="button" class="filtro-toggle" aria-label="Filtrar por cliente"><i class="bi bi-funnel"></i></button>
+            <div class="filtro-pop">
+              <input type="search" class="form-control form-control-sm" data-filtro="cliente"
+                     th:value="${filtroCliente}" placeholder="Cliente" autocomplete="off">
+            </div>
+          </th>
+          <th>Telefono</th>
+          <th class="th-filtrable">
+            <span class="th-label">Cajero</span>
+            <button type="button" class="filtro-toggle" aria-label="Filtrar por cajero"><i class="bi bi-funnel"></i></button>
+            <div class="filtro-pop">
+              <select class="form-select form-select-sm" data-filtro="cajero">
+                <option value="">Todos</option>
+                <option th:each="c : ${cajeros}" th:value="${c.id}" th:text="${c.nombre}"
+                        th:selected="${filtroCajero != null and c.id == filtroCajero}">Cajero</option>
+              </select>
+            </div>
+          </th>
+          <th class="th-filtrable">
+            <span class="th-label">Estado</span>
+            <button type="button" class="filtro-toggle" aria-label="Filtrar por estado"><i class="bi bi-funnel"></i></button>
+            <div class="filtro-pop">
+              <select class="form-select form-select-sm" data-filtro="estado">
+                <option value="">Todos</option>
+                <option th:each="e : ${estados}" th:value="${e.name()}"
+                        th:text="${#strings.capitalize(#strings.toLowerCase(e.name()))}"
+                        th:selected="${e.name() == filtroEstado}">Estado</option>
+              </select>
+            </div>
+          </th>
+          <th>Subtotal</th>
+          <th class="th-filtrable">
+            <span class="th-label">Total</span>
+            <button type="button" class="filtro-toggle" aria-label="Filtrar por total"><i class="bi bi-funnel"></i></button>
+            <div class="filtro-pop">
+              <select class="form-select form-select-sm" data-filtro="total">
+                <option value="">Todos</option>
+                <option th:each="r : ${rangosTotal}" th:value="${r.key}" th:text="${r.value}"
+                        th:selected="${r.key == filtroTotal}">Rango</option>
+              </select>
+            </div>
+          </th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr th:each="p : ${pedidos}" th:with="b=${boletas.get(p.idPedido)},estado=${p.estado.name()}">
+          <td th:text="'PED-' + ${#numbers.formatInteger(p.idPedido, 3, 'NONE')}">PED-001</td>
+          <td th:text="${#temporals.format(p.fecha, 'yyyy-MM-dd HH:mm')}">2026-01-01</td>
+          <td th:text="${p.cliente.nombre}">Cliente</td>
+          <td th:text="${p.cliente.telefono} ?: '-'">-</td>
+          <td th:text="${p.usuario.empleado != null ? p.usuario.empleado.nombre : p.usuario.username}">Cajero</td>
+          <td>
+            <span class="badge"
+                  th:classappend="${estado == 'ATENDIDO'} ? 'badge-success' : (${estado == 'ANULADO'} ? 'badge-danger' : (${estado == 'PREPARANDO'} ? 'badge-info' : 'badge-warning'))"
+                  th:text="${#strings.capitalize(#strings.toLowerCase(p.estado))}">Estado</span>
+          </td>
+          <td class="text-right" th:text="${b != null ? 'S/ ' + #numbers.formatDecimal(b.subtotal,1,'COMMA',2,'POINT') : '-'}">-</td>
+          <td class="text-right" th:text="${b != null ? 'S/ ' + #numbers.formatDecimal(b.total,1,'COMMA',2,'POINT') : '-'}">-</td>
+          <td>
+            <div class="dropdown">
+              <button class="btn btn-ghost btn-sm" type="button" data-bs-toggle="dropdown" aria-label="Opciones">
+                <i class="bi bi-three-dots-vertical"></i>
+              </button>
+              <ul class="dropdown-menu dropdown-menu-end">
+                <li>
+                  <a class="dropdown-item" th:href="@{/admin/pedidos/{id}(id=${p.idPedido})}">
+                    <i class="bi bi-receipt"></i> Ver detalle
+                  </a>
+                </li>
+                <li th:if="${estado == 'PENDIENTE'}">
+                  <form th:action="@{/admin/pedidos/{id}/estado(id=${p.idPedido})}" method="post">
+                    <input type="hidden" name="estado" value="PREPARANDO">
+                    <button class="dropdown-item" type="submit"><i class="bi bi-fire"></i> Marcar preparando</button>
+                  </form>
+                </li>
+                <li th:if="${estado == 'PENDIENTE' or estado == 'PREPARANDO'}">
+                  <form th:action="@{/admin/pedidos/{id}/estado(id=${p.idPedido})}" method="post">
+                    <input type="hidden" name="estado" value="ATENDIDO">
+                    <button class="dropdown-item" type="submit"><i class="bi bi-check2-circle"></i> Marcar atendido</button>
+                  </form>
+                </li>
+                <li th:if="${estado != 'ANULADO'}"><hr class="dropdown-divider"></li>
+                <li th:if="${estado != 'ANULADO'}">
+                  <button class="dropdown-item text-danger" type="button"
+                          data-bs-toggle="modal" data-bs-target="#anularPedido"
+                          th:attr="data-action=@{/admin/pedidos/{id}/anular(id=${p.idPedido})},data-nombre='PED-' + ${#numbers.formatInteger(p.idPedido, 3, 'NONE')}">
+                    <i class="bi bi-x-circle"></i> Anular pedido
+                  </button>
+                </li>
+              </ul>
+            </div>
+          </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(pedidos)}" data-empty>
+          <td colspan="9"><div class="empty-state">No hay pedidos que coincidan con el filtro.</div></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div th:replace="~{layout/fragments :: pager(${page}, ${baseUrl}, ${query})}"></div>
+
+  <div class="modal fade" id="anularPedido" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <form id="anularForm" method="post">
+          <div class="modal-header">
+            <h5 class="modal-title">Anular pedido <span id="anularNumero">#0</span></h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+          </div>
+          <div class="modal-body">
+            <p class="muted">El stock de insumos consumido se revertira automaticamente.</p>
+            <label class="field">Motivo de anulacion
+              <input type="text" name="motivo" maxlength="100" required
+                     placeholder="Ej. Cliente solicito cancelacion">
+            </label>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancelar</button>
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+            <button class="btn btn-danger" type="submit"><i class="bi bi-x-circle"></i> Anular pedido</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.getElementById('anularPedido').addEventListener('show.bs.modal', (event) => {
+      const origen = event.relatedTarget;
+      document.getElementById('anularForm').action = origen.dataset.action;
+      document.getElementById('anularNumero').textContent = origen.dataset.nombre;
+    });
+  </script>
+</main>
+<th:block layout:fragment="scripts">
+  <script th:src="@{/js/pedidos-filtros.js}"></script>
+  <script>
+    // Monitor admin: avisa en vivo cuando entra un pedido nuevo. No recarga para no
+    // pisar los filtros activos; el admin recarga si quiere verlo en la tabla.
+    if (window.MammaTomatoRealtime && window.MammaTomatoAlert) {
+      window.MammaTomatoRealtime.on("pedido-nuevo", (d) => {
+        const cod = `PED-${String(d.idPedido).padStart(3, "0")}`;
+        window.MammaTomatoAlert.info("Nuevo pedido", `${cod} · ${d.cliente || "Cliente"}`, 6000);
+      });
+    }
+  </script>
+</th:block>
+</body>
+</html>
