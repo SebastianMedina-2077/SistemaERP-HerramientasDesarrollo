@@ -4,124 +4,150 @@
       layout:decorate="~{layout/base}">
 <body>
 <main layout:fragment="content">
-  <div class="dash">
+<div class="dash">
 
     <div class="rep-export-bar">
-      <span class="dash-eyebrow">Datos del periodo completo</span>
-      <div class="rep-export-actions">
-        <a class="btn-exportar" th:href="@{/admin/reportes/export/pdf}">
-          <i class="bi bi-file-earmark-pdf"></i> Exportar PDF</a>
-        <a class="btn-exportar" th:href="@{/admin/reportes/export/excel}">
-          <i class="bi bi-file-earmark-excel"></i> Exportar Excel</a>
-      </div>
-    </div>
-
-    <section class="dash-kpi-grid">
-      <article class="dash-kpi" th:each="s, st : ${salesStats}"
-               th:classappend="${st.index == 0} ? ' dash-kpi--primary'">
-        <span class="dash-kpi__label">
-          <span class="dash-kpi__dot"></span>
-          <span th:text="${s.label}">Indicador</span>
-        </span>
-        <strong class="dash-kpi__value" th:text="${s.value}">0</strong>
-      </article>
-    </section>
-
-    <div class="rep-tabs" role="tablist">
-      <button class="rep-tab activo" data-tab="ventas"><i class="bi bi-graph-up-arrow"></i> Ventas</button>
-      <button class="rep-tab" data-tab="inventario"><i class="bi bi-box-seam"></i> Inventario</button>
-      <button class="rep-tab" data-tab="compras"><i class="bi bi-cart3"></i> Compras</button>
-      <button class="rep-tab" data-tab="anulados"><i class="bi bi-x-circle"></i> Anulados</button>
-    </div>
-
-    <section class="rep-panel" data-panel="ventas">
-      <article class="dash-card">
-        <header class="dash-card__head">
-          <div>
-            <span class="dash-eyebrow">Desde detalle de pedidos</span>
-            <h2 class="dash-title">Productos mas vendidos</h2>
-          </div>
-        </header>
-        <div class="dash-bars">
-          <div class="dash-bar-row" th:each="p : ${topProductos}">
-            <span class="dash-bar-name" th:text="${p.nombre}">Producto</span>
-            <div class="dash-bar-track">
-              <div class="dash-bar-fill" th:style="'width:' + ${topMax > 0 ? p.cantidad * 100 / topMax : 0} + '%'"></div>
-            </div>
-            <strong class="dash-bar-val" th:text="${p.cantidad}">0</strong>
-          </div>
-          <p class="empty-state" th:if="${#lists.isEmpty(topProductos)}">Sin ventas registradas.</p>
+        <div>
+            <span class="dash-eyebrow"><i class="bi bi-bar-chart-line"></i> PANEL DE ANÁLISIS</span>
+            <h2 class="dash-title">Reportes y estadísticas</h2>
+            <span class="dash-eyebrow">Datos del periodo completo</span>
         </div>
-      </article>
+        <div class="rep-export-actions">
+            <a class="btn-exportar" th:href="@{/admin/reportes/export/pdf}"><i class="bi bi-file-earmark-pdf"></i> Exportar PDF</a>
+            <a class="btn-exportar" th:href="@{/admin/reportes/export/excel}"><i class="bi bi-file-earmark-excel"></i> Exportar Excel</a>
+        </div>
+    </div>
+  
+    <div>
+        <span class="dash-eyebrow">RESUMEN GENERAL</span>
+        <h3 class="dash-title">Indicadores principales</h3>
+    </div>
+    <section class="dash-kpi-grid">
+        <article class="dash-kpi" th:each="s, st : ${salesStats}" th:classappend="${st.index == 0} ? ' dash-kpi--primary'">
+            <span class="dash-kpi__label">
+                <span class="dash-kpi__dot"></span>
+                <span th:text="${s.label}">Indicador</span>
+            </span>
+            <strong class="dash-kpi__value" th:text="${s.value}">0</strong>
+        </article>
+    </section>
+    <div>
+        <span class="dash-eyebrow">GESTIÓN COMERCIAL</span>
+        <h3 class="dash-title">Análisis detallado</h3>
+    </div>
+   
+    <div class="rep-tabs" role="tablist">
+        <button class="rep-tab activo" data-tab="ventas" role="tab" aria-selected="true"><i class="bi bi-graph-up-arrow"></i> Ventas</button>
+        <button class="rep-tab" data-tab="inventario" role="tab" aria-selected="false"><i class="bi bi-box-seam"></i> Inventario</button>
+        <button class="rep-tab" data-tab="compras" role="tab" aria-selected="false"><i class="bi bi-cart3"></i> Compras</button>
+        <button class="rep-tab" data-tab="anulados" role="tab" aria-selected="false"><i class="bi bi-x-circle"></i> Anulados</button>
+    </div>
+   
+    <section class="rep-panel" data-panel="ventas">
+        <article class="dash-card">
+            <header class="dash-card__head">
+                <div>
+                    <span class="dash-eyebrow">RENDIMIENTO COMERCIAL</span>
+                    <h2 class="dash-title"><i class="bi bi-trophy"></i> Productos más vendidos</h2>
+                    <span class="dash-eyebrow">Clasificación según unidades vendidas</span>
+                </div>
+            </header>
+            <div class="dash-bars" th:with="totalTop=${#lists.isEmpty(topProductos) ? 0 : #aggregates.sum(topProductos.![cantidad])}">
+                <div class="dash-bar-row" th:each="p, st : ${topProductos}">
+                    <span class="dash-bar-name"><span th:text="${st.index + 1}">1</span> <span th:text="${p.nombre}">Producto</span></span>
+                    <div class="dash-bar-track">
+                        <div class="dash-bar-fill" th:style="'width:' + ${topMax > 0 ? p.cantidad * 100.0 / topMax : 0} + '%'"></div>
+                    </div>
+                    <strong class="dash-bar-val" th:text="${totalTop > 0 ? p.cantidad + ' · ' + #numbers.formatDecimal(p.cantidad * 100.0 / totalTop, 1, 0) + '%' : p.cantidad}">0</strong>
+                </div>
+                <p class="empty-state" th:if="${#lists.isEmpty(topProductos)}">Sin ventas registradas.</p>
+            </div>
+            <div th:if="${!#lists.isEmpty(topProductos)}">
+                <span class="dash-chip dash-chip--green"><i class="bi bi-award"></i> Producto más vendido</span>
+                <strong th:text="${topProductos[0].nombre}">Producto</strong>
+            </div>
+        </article>
     </section>
 
     <section class="rep-panel hidden" data-panel="inventario">
-      <article class="dash-card">
-        <header class="dash-card__head">
-          <div><span class="dash-eyebrow">Movimientos</span><h2 class="dash-title">Inventario por tipo</h2></div>
-        </header>
-        <table class="dash-table">
-          <thead><tr><th>Tipo</th><th>Operacion</th><th>Registros</th></tr></thead>
-          <tbody>
-            <tr th:each="t : ${movimientosPorTipo}">
-              <td th:text="${t.tipo}">Tipo</td>
-              <td><span class="dash-chip"
-                        th:classappend="${t.operacion == 'Entrada'} ? ' dash-chip--green' : ' dash-chip--red'"
-                        th:text="${t.operacion}">Op</span></td>
-              <td th:text="${t.registros}">0</td>
-            </tr>
-            <tr th:if="${#lists.isEmpty(movimientosPorTipo)}"><td colspan="3" class="dash-empty">Sin movimientos.</td></tr>
-          </tbody>
-        </table>
-      </article>
+        <article class="dash-card">
+            <header class="dash-card__head">
+                <div>
+                    <span class="dash-eyebrow">CONTROL DE EXISTENCIAS</span>
+                    <h2 class="dash-title"><i class="bi bi-box-seam"></i> Movimientos de inventario</h2>
+                    <span class="dash-eyebrow">Registro de entradas y salidas</span>
+                </div>
+            </header>
+            <table class="dash-table">
+                <thead><tr><th>Tipo</th><th>Operación</th><th>Registros</th></tr></thead>
+                <tbody>
+                    <tr th:each="t : ${movimientosPorTipo}">
+                        <td th:text="${t.tipo}">Tipo</td>
+                        <td><span class="dash-chip" th:classappend="${t.operacion == 'Entrada'} ? ' dash-chip--green' : ' dash-chip--red'" th:text="${t.operacion}">Operación</span></td>
+                        <td th:text="${t.registros}">0</td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(movimientosPorTipo)}"><td colspan="3" class="dash-empty">Sin movimientos registrados.</td></tr>
+                </tbody>
+            </table>
+        </article>
     </section>
 
     <section class="rep-panel hidden" data-panel="compras">
-      <article class="dash-card">
-        <header class="dash-card__head">
-          <div><span class="dash-eyebrow">Por proveedor</span><h2 class="dash-title">Reporte de compras</h2></div>
-        </header>
-        <table class="dash-table">
-          <thead><tr><th>Proveedor</th><th>Compras</th><th>Total</th><th>Ultima compra</th></tr></thead>
-          <tbody>
-            <tr th:each="c : ${comprasPorProveedor}">
-              <td th:text="${c.proveedor}">Proveedor</td>
-              <td th:text="${c.compras}">0</td>
-              <td th:text="'S/ ' + ${#numbers.formatDecimal(c.total,1,'COMMA',2,'POINT')}">S/ 0.00</td>
-              <td th:text="${c.ultimaCompra}">-</td>
-            </tr>
-            <tr th:if="${#lists.isEmpty(comprasPorProveedor)}"><td colspan="4" class="dash-empty">Sin compras.</td></tr>
-          </tbody>
-        </table>
-      </article>
+        <article class="dash-card">
+            <header class="dash-card__head">
+                <div>
+                    <span class="dash-eyebrow">GESTIÓN DE PROVEEDORES</span>
+                    <h2 class="dash-title"><i class="bi bi-cart3"></i> Reporte de compras</h2>
+                    <span class="dash-eyebrow">Resumen de adquisiciones por proveedor</span>
+                </div>
+            </header>
+            <table class="dash-table">
+                <thead><tr><th>Proveedor</th><th>Compras</th><th>Total</th><th>Última compra</th></tr></thead>
+                <tbody>
+                    <tr th:each="c : ${comprasPorProveedor}">
+                        <td th:text="${c.proveedor}">Proveedor</td>
+                        <td th:text="${c.compras}">0</td>
+                        <td th:text="'S/ ' + ${#numbers.formatDecimal(c.total,1,'COMMA',2,'POINT')}">S/ 0.00</td>
+                        <td th:text="${c.ultimaCompra}">-</td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(comprasPorProveedor)}"><td colspan="4" class="dash-empty">Sin compras registradas.</td></tr>
+                </tbody>
+            </table>
+        </article>
     </section>
 
     <section class="rep-panel hidden" data-panel="anulados">
-      <article class="dash-card">
-        <header class="dash-card__head">
-          <div><span class="dash-eyebrow">Se conservan para auditoria</span><h2 class="dash-title">Pedidos anulados</h2></div>
-        </header>
-        <table class="dash-table">
-          <thead><tr><th>N&deg;</th><th>Fecha</th><th>Cliente</th><th>Cajero</th><th>Total</th><th>Motivo</th></tr></thead>
-          <tbody>
-            <tr th:each="a : ${anulados}">
-              <td th:text="${a.numero}">1</td>
-              <td th:text="${a.fecha}">fecha</td>
-              <td th:text="${a.cliente}">Cliente</td>
-              <td th:text="${a.cajero}">Cajero</td>
-              <td th:text="${a.total != null ? 'S/ ' + #numbers.formatDecimal(a.total,1,'COMMA',2,'POINT') : '-'}">-</td>
-              <td class="muted" th:text="${a.motivo}">-</td>
-            </tr>
-            <tr th:if="${#lists.isEmpty(anulados)}"><td colspan="6" class="dash-empty">No hay pedidos anulados.</td></tr>
-          </tbody>
-        </table>
-      </article>
+        <article class="dash-card">
+            <header class="dash-card__head">
+                <div>
+                    <span class="dash-eyebrow">CONTROL Y AUDITORÍA</span>
+                    <h2 class="dash-title"><i class="bi bi-shield-check"></i> Pedidos anulados</h2>
+                    <span class="dash-eyebrow">Historial de pedidos y motivos de anulación</span>
+                </div>
+                <span class="dash-chip dash-chip--red" th:text="${#lists.size(anulados)} + ' en total'">0 en total</span>
+            </header>
+            <table class="dash-table">
+                <thead><tr><th>N.º</th><th>Fecha</th><th>Cliente</th><th>Cajero</th><th>Total</th><th>Motivo</th></tr></thead>
+                <tbody>
+                    <tr th:each="a : ${anulados}">
+                        <td th:text="${a.numero}">1</td>
+                        <td th:text="${a.fecha}">Fecha</td>
+                        <td th:text="${a.cliente}">Cliente</td>
+                        <td th:text="${a.cajero}">Cajero</td>
+                        <td th:text="${a.total != null ? 'S/ ' + #numbers.formatDecimal(a.total,1,'COMMA',2,'POINT') : '-'}">-</td>
+                        <td class="muted" th:text="${a.motivo}">-</td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(anulados)}"><td colspan="6" class="dash-empty">No hay pedidos anulados.</td></tr>
+                </tbody>
+            </table>
+            <p class="dash-eyebrow"><i class="bi bi-info-circle"></i> Los pedidos anulados se conservan para auditoría.</p>
+        </article>
     </section>
-
-  </div>
+</div>
 </main>
 <th:block layout:fragment="scripts">
-  <script th:src="@{/js/reportes-tabs.js}"></script>
+    <script th:src="@{/js/reportes-tabs.js}"></script>
 </th:block>
 </body>
 </html>
+
